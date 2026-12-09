@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, ShieldAlert, Save, Search, ArrowLeft, RefreshCw, X, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type { Complex, RentBracket } from "@/hooks/useComplexes";
+import { shrinkForUpload } from "@/utils/imageConverter";
 
 type BracketKey = "1br" | "2br" | "3br";
 const BRACKET_KEYS: BracketKey[] = ["1br", "2br", "3br"];
@@ -220,11 +221,14 @@ const AdminComplexes = () => {
   const [uploadingHero, setUploadingHero] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
 
-  const uploadImage = async (file: File): Promise<string> => {
+  const uploadImage = async (original: File): Promise<string> => {
     if (!user?.id) throw new Error("Not authenticated");
     if (!selected?.id) throw new Error("No complex selected");
-    if (!file.type.startsWith("image/")) throw new Error("File must be an image");
-    if (file.size > 10 * 1024 * 1024) throw new Error("Image must be under 10MB");
+    if (!original.type.startsWith("image/")) throw new Error("File must be an image");
+    if (original.size > 10 * 1024 * 1024) throw new Error("Image must be under 10MB");
+    // Stored as served: a camera original costs its full size on every
+    // uncached view, against the free plan's egress quota.
+    const file = await shrinkForUpload(original);
     const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
     const path = `${user.id}/complexes/${selected.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const { error } = await supabase.storage

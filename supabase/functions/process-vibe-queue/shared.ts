@@ -82,13 +82,27 @@ async function downscale(bytes: Uint8Array): Promise<{ dataUrl: string } | null>
   }
 }
 
-async function fetchAsBase64(url: string): Promise<{ dataUrl: string } | null> {
+/** Bytes already in hand for an image URL, so it is not downloaded again. */
+export interface HeldImage {
+  bytes: Uint8Array;
+  contentType: string;
+}
+
+async function fetchAsBase64(url: string, held?: HeldImage): Promise<{ dataUrl: string } | null> {
   try {
-    const resp = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-    if (!resp.ok) return null;
-    const ct = resp.headers.get('content-type') || '';
-    const buf = await resp.arrayBuffer();
-    const bytes = new Uint8Array(buf);
+    let ct: string;
+    let bytes: Uint8Array;
+    if (held) {
+      // The mirror step just uploaded these bytes to our own bucket; reading
+      // them back would be storage egress for nothing (2026-12-09).
+      ct = held.contentType;
+      bytes = held.bytes;
+    } else {
+      const resp = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (!resp.ok) return null;
+      ct = resp.headers.get('content-type') || '';
+      bytes = new Uint8Array(await resp.arrayBuffer());
+    }
     if (bytes.length > 5 * 1024 * 1024) return null;
     // Downscale before sending; pass the original through if it's already small
     // or in a format we can't decode.
@@ -165,6 +179,8 @@ Return ONLY valid JSON with this exact shape:
 
 interface AnalyzeArgs {
   imageUrls: string[];
+  /** Bytes for some of imageUrls, already in memory: used instead of a download. */
+  held?: Map<string, HeldImage>;
   propertyInfo?: any;
   // Stop once this many images have been analyzed successfully. Pass the whole
   // gallery with a target of ANALYZE_COUNT and unfetchable images cost nothing
@@ -223,7 +239,7 @@ export async function analyzeImagesQualityFirst(args: AnalyzeArgs): Promise<Anal
   for (let i = 0; i < imageUrls.length; i++) {
     if (analyses.length >= target) break;
     const url = imageUrls[i];
-    const fetched = await fetchAsBase64(url);
+    const fetched = await fetchAsBase64(url, args.held?.get(url));
     if (!fetched) {
       failures.push({ image_index: i, reason: 'fetch_failed' });
       continue;

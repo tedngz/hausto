@@ -6,7 +6,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { analyzeImagesQualityFirst } from "./shared.ts";
+import { analyzeImagesQualityFirst, type HeldImage } from "./shared.ts";
 import { dHashFromBytes } from "../_shared/dhash.ts";
 import {
   MIN_DISPLAY_IMAGES, STORE_TARGET, ANALYZE_COUNT, expectedHighlightCount,
@@ -90,8 +90,10 @@ function imageWidth(bytes: Uint8Array): number | null {
 // from the bytes we already hold rather than by re-downloading them later.
 async function mirrorQualityImages(
   supabase: any, urls: string[], externalId: string, target: number,
-): Promise<{ mirrored: string[]; originals: string[]; hashes: string[] }> {
+): Promise<{ mirrored: string[]; originals: string[]; hashes: string[]; held: Map<string, HeldImage> }> {
   const mirrored: string[] = [];
+  // What was uploaded, by public URL, for the analysis that follows.
+  const held = new Map<string, HeldImage>();
   const originals: string[] = [];
   const hashes: string[] = [];
   const folder = await safeFolder(externalId);
@@ -131,12 +133,13 @@ async function mirrorQualityImages(
         }
         mirrored.push(data.publicUrl);
         originals.push(url);
+        held.set(data.publicUrl, { bytes: prepared.bytes, contentType: prepared.contentType });
       }
     } catch (e) {
       console.warn('[mirror] error:', String(e).substring(0, 200));
     }
   }
-  return { mirrored, originals, hashes };
+  return { mirrored, originals, hashes, held };
 }
 
 // A claim that never finishes leaves its row in 'processing', and the claim
@@ -275,7 +278,7 @@ serve(async (req) => {
         //    at STORE_TARGET. This is exactly what renters see in the gallery.
         const mirrorKey = `${prop.source || 'src'}-${prop.external_id || prop.id}`;
         const candidates = [...new Set(prop.images as string[])];
-        let { mirrored: displayImages, originals: keptOriginals, hashes: imageHashes } =
+        let { mirrored: displayImages, originals: keptOriginals, hashes: imageHashes, held } =
           await mirrorQualityImages(supabase, candidates, mirrorKey, STORE_TARGET);
 
         // Quality floor: a listing must clear MIN_DISPLAY_IMAGES real photos.
@@ -306,6 +309,7 @@ serve(async (req) => {
         // down rather than failing the listing.
         const result = await analyzeImagesQualityFirst({
           imageUrls: displayImages,
+          held,
           targetCount: expectedHighlightCount(displayImages.length),
         });
 
