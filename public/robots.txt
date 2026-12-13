@@ -1,41 +1,44 @@
+# Hausto - rentals in Ho Chi Minh City, viewings arranged for you.
+#
+# Public pages carry their content in the HTML (prerendered at build, see
+# vite/seo-prerender.ts), so crawlers that do not run JavaScript can read them.
+# Structured data is also available from the public API:
+#   https://www.hausto.com/llms.txt
+#   https://www.hausto.com/openapi.json
+
+# Search engines
 User-agent: Googlebot
-Allow: /
-
 User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
-User-agent: GPTBot
-Allow: /
-
+User-agent: Applebot
+User-agent: DuckDuckBot
+# AI search and answer engines - these decide whether Hausto can be cited in
+# ChatGPT, Claude, Perplexity and Gemini answers. Keep them allowed.
+User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: Claude-Web
-Allow: /
-
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: PerplexityBot
-Allow: /
-
-User-agent: Bytespider
-Allow: /
-
+User-agent: Perplexity-User
+User-agent: DuckAssistBot
+# AI training crawlers and Google's AI opt-out token. Allowed: models that
+# already know Hausto are more likely to mention it.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+# Link previews
+User-agent: Twitterbot
+User-agent: facebookexternalhit
 User-agent: *
 Allow: /
-
-# AI Agent Discovery
-# This is a React SPA — scraping HTML will not return useful content.
-# Use the public API instead (no auth required):
-# API docs: https://www.hausto.com/llms.txt
-# OpenAPI spec: https://www.hausto.com/openapi.json
-# AI plugin: https://www.hausto.com/.well-known/ai-plugin.json
+Disallow: /admin-tools
+Disallow: /admin/
+Disallow: /auth
+Disallow: /dev/
+Disallow: /lock-in/
+Disallow: /pass-success
+Disallow: /viewings/request
+Disallow: /.lovable/
 
 Sitemap: https://www.hausto.com/sitemap.xml

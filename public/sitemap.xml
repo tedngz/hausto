@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Fallback only. Every build regenerates this in dist/ with one URL per
+     live listing (vite/seo-prerender.ts); this copy is what ships if that
+     step is switched off. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://www.hausto.com/</loc>
@@ -6,23 +9,18 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://www.hausto.com/discover</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.hausto.com/browse</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://www.hausto.com/hub</loc>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.hausto.com/auth</loc>
+    <loc>https://www.hausto.com/terms</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.hausto.com/privacy</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
 </urlset>
