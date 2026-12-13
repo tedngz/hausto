@@ -229,10 +229,10 @@ const Hub = () => {
   return (
     <CurrencyProvider>
       <Helmet>
-        <title>Your search - Hausto</title>
+        <title>Saigon rentals, vibe checked - Hausto</title>
         <meta
           name="description"
-          content="Browse verified rentals, chat with the AI, and keep your matches in one place."
+          content="Browse verified rentals in Saigon (Ho Chi Minh City), each vibe checked. Chat with the AI and keep your matches in one place."
         />
         <link rel="canonical" href="https://www.hausto.com/hub" />
       </Helmet>

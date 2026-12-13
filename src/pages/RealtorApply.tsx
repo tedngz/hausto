@@ -145,7 +145,7 @@ const RealtorApply = () => {
     <div className="min-h-screen relative">
       <AnimatedBackground />
       <Helmet>
-        <title>Apply as a Realtor — Hausto</title>
+        <title>Apply as a realtor - Hausto</title>
         <meta
           name="description"
           content="Apply to list your properties on Hausto. Vetted brokers and owners only."

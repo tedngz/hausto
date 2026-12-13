@@ -16,7 +16,7 @@ const Browse = () => {
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-red-50">
       <Helmet>
         <title>Browse rentals - Hausto</title>
-        <meta name="description" content="Compare verified rental apartments in Ho Chi Minh City, Hanoi, and Da Nang. Sortable table with prices, sizes, and freshness - duplicates merged." />
+        <meta name="description" content="Compare verified rental apartments in Saigon (Ho Chi Minh City). Sortable table with prices, sizes, and freshness - duplicates merged." />
         <link rel="canonical" href="https://www.hausto.com/browse" />
       </Helmet>
 

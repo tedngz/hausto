@@ -6,11 +6,13 @@ const Index = () => {
   return (
     <CurrencyProvider>
       <Helmet>
-        <title>Hausto - Rent an apartment in Ho Chi Minh City, viewings arranged for you</title>
-        <meta name="description" content="Vibe-checked apartment rentals in Ho Chi Minh City. Hausto contacts the agents in Vietnamese, confirms each place is still available, and sends one viewing plan on WhatsApp." />
+        <title>Hausto - Saigon rental vibe check</title>
+        <meta name="description" content="Vibe check apartments for rent in Saigon, Ho Chi Minh City. Hausto confirms each place is still available and sends your viewing plan on WhatsApp." />
         <link rel="canonical" href="https://www.hausto.com/" />
-        <meta property="og:title" content="Hausto - Rent an apartment in Ho Chi Minh City, viewings arranged for you" />
-        <meta property="og:description" content="Vibe-checked apartment rentals in Ho Chi Minh City. Hausto contacts the agents in Vietnamese, confirms each place is still available, and sends one viewing plan on WhatsApp." />
+        <meta property="og:title" content="Hausto - Saigon rental vibe check" />
+        <meta property="og:description" content="Vibe check apartments for rent in Saigon, Ho Chi Minh City. Hausto confirms each place is still available and sends your viewing plan on WhatsApp." />
+        <meta name="twitter:title" content="Hausto - Saigon rental vibe check" />
+        <meta name="twitter:description" content="Vibe check apartments for rent in Saigon, Ho Chi Minh City. Hausto confirms each place is still available and sends your viewing plan on WhatsApp." />
         <meta property="og:url" content="https://www.hausto.com/" />
       </Helmet>
       <LandingPage />

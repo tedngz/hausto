@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hausto Public Property Search API",
-    "description": "Search rental property listings across Vietnam (Ho Chi Minh City, Hanoi, Da Nang). No authentication required.",
+    "description": "Search rental listings in Saigon (Ho Chi Minh City), vibe checked by Hausto. Hanoi and Da Nang are also accepted as cities. No authentication required.",
     "version": "1.0.0",
     "contact": {
       "name": "Hausto",
@@ -19,7 +19,7 @@
     "/public-property-search": {
       "get": {
         "operationId": "searchProperties",
-        "summary": "Search rental properties in Vietnam",
+        "summary": "Search rental properties in Saigon (Ho Chi Minh City)",
         "description": "Query active rental listings by city, district, budget range, room count, and vibe style. Returns structured JSON with property details, images, and direct links.",
         "parameters": [
           {

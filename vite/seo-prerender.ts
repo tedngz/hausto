@@ -202,7 +202,7 @@ export function rentsByArea(listings: Listing[], min = 3): AreaRent[] {
 // Shared copy. Facts here are the ones llms.txt states; keep them in step.
 
 export const ONE_LINE =
-  'Hausto helps renters in Ho Chi Minh City find a home and see it without chasing agents.';
+  'Hausto helps renters in Saigon (Ho Chi Minh City) find a home and see it without chasing agents.';
 
 const HOW_IT_WORKS = `
 <h2>How it works</h2>
@@ -241,8 +241,8 @@ export const FAQ: { q: string; a: string }[] = [
     a: 'Searching is free and your first arranged viewing is free. After that, the Hausto Pass is USD 25 for 30 days, a one-off payment, and covers every viewing Hausto arranges in that time.',
   },
   {
-    q: 'Which cities does Hausto cover?',
-    a: 'Search covers Ho Chi Minh City, Hanoi and Da Nang. Viewings are arranged in Ho Chi Minh City.',
+    q: 'Where does Hausto work?',
+    a: 'Hausto is built for Saigon (Ho Chi Minh City): rentals across its districts, each vibe checked, with viewings arranged for you.',
   },
 ];
 
@@ -253,7 +253,8 @@ const ORGANIZATION = {
   url: SITE,
   logo: `${SITE}/logos/hausto-mark.png`,
   description: ONE_LINE,
-  areaServed: { '@type': 'City', name: 'Ho Chi Minh City' },
+  alternateName: ['Hausto Saigon', 'Hausto Ho Chi Minh City'],
+  areaServed: { '@type': 'City', name: 'Ho Chi Minh City', alternateName: 'Saigon' },
 };
 
 function nav(): string {
@@ -268,7 +269,7 @@ function listingLine(l: Listing): string {
 function areaTable(rows: AreaRent[], total: number, asOf: string): string {
   if (rows.length === 0) return '';
   return `
-<h2>Typical asking rents by area in Ho Chi Minh City</h2>
+<h2>Typical asking rents by area in Saigon (Ho Chi Minh City)</h2>
 <p>Median monthly asking rent across ${total} live listings on Hausto, as of ${esc(asOf)}.</p>
 <table>
   <thead><tr><th>Area</th><th>Listings</th><th>Median asking rent</th></tr></thead>
@@ -295,12 +296,12 @@ export function homePage(listings: Listing[], stats: SearchStats | null, asOf: s
   const body = `
 ${nav()}
 <main>
-  <h1>Hausto - apartment rentals in Ho Chi Minh City, vibe checked, with viewings arranged for you</h1>
+  <h1>Hausto - Saigon rental vibe check</h1>
   <p>${esc(ONE_LINE)} Search listings in plain English, each one vibe checked. Request viewings for the places you like, and Hausto deals with the agents - in Vietnamese - checks each place is still free at the listed price, and comes back with one plan on WhatsApp.</p>
   ${statLine}
   ${HOW_IT_WORKS}
   ${areaTable(rows, inTable, asOf)}
-  ${latest.length ? `<h2>Latest rentals in Ho Chi Minh City</h2>\n<ul>\n${latest.map((l) => `  <li>${listingLine(l)}</li>`).join('\n')}\n</ul>\n<p><a href="/hub">Browse every listing</a></p>` : '<p><a href="/hub">Browse rentals in Ho Chi Minh City</a></p>'}
+  ${latest.length ? `<h2>Latest rentals in Saigon</h2>\n<ul>\n${latest.map((l) => `  <li>${listingLine(l)}</li>`).join('\n')}\n</ul>\n<p><a href="/hub">Browse every listing</a></p>` : '<p><a href="/hub">Browse Saigon rentals</a></p>'}
   ${PRICING}
   <h2>Questions</h2>
   ${FAQ.map((f) => `<h3>${esc(f.q)}</h3>\n<p>${esc(f.a)}</p>`).join('\n  ')}
@@ -308,9 +309,9 @@ ${nav()}
 
   return {
     route: '/',
-    title: 'Hausto - Rent an apartment in Ho Chi Minh City, viewings arranged for you',
+    title: 'Hausto - Saigon rental vibe check',
     description:
-      'Vibe-checked apartment rentals in Ho Chi Minh City. Hausto contacts the agents in Vietnamese, confirms each place is still available, and sends one viewing plan on WhatsApp.',
+      'Vibe check apartments for rent in Saigon, Ho Chi Minh City. Hausto confirms each place is still available and sends your viewing plan on WhatsApp.',
     body,
     jsonLd: [
       ORGANIZATION,
