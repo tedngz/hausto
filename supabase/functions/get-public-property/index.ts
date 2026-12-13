@@ -11,15 +11,33 @@ const stripContact = <T extends Record<string, unknown>>(row: T, keys: string[])
   return out as T;
 };
 
+/**
+ * The preflight answer. Lovable's crawler renderer - what search and AI bots
+ * get for /property/<id> - adds a header of its own to every request, so even
+ * a bare GET is preflighted, and with only the four headers above allowed the
+ * browser refused the call and every listing rendered for the bots as
+ * "Property Not Found" (2026-12-13). This function is public, read-only and
+ * sends no credentials, so it allows whatever headers the preflight asks for.
+ */
+function preflight(req: Request): Response {
+  const asked = req.headers.get('access-control-request-headers');
+  return new Response('ok', {
+    headers: {
+      ...corsHeaders,
+      'Access-Control-Allow-Headers': asked || corsHeaders['Access-Control-Allow-Headers'],
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Max-Age': '86400',
+      Vary: 'Access-Control-Request-Headers',
+    },
+  });
+}
+
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return preflight(req);
 
   try {
-    // GET ?id= is what the listing page uses: a plain GET needs no preflight,
-    // and Lovable's crawler renderer, which serves the page to search and AI
-    // bots, never sends the POST that supabase.functions.invoke makes - so
-    // every listing rendered for them as "Property Not Found". POST with a
-    // JSON body stays for the other callers.
+    // GET ?id= is what the listing page uses (fetchPublicProperty). POST with
+    // a JSON body stays for the other callers.
     const id = req.method === 'GET'
       ? new URL(req.url).searchParams.get('id')
       : (await req.json())?.id;

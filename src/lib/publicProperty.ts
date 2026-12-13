@@ -1,10 +1,10 @@
 // One listing, for the public listing page.
 //
-// A plain GET with no headers, not supabase.functions.invoke: invoke POSTs,
-// and Lovable's crawler renderer - what search engines and AI bots get when
-// they open /property/<id> - never sends that POST, so every listing rendered
-// for them as "Property Not Found". A GET with no custom headers needs no
-// preflight either. get-public-property is public (verify_jwt = false) and
+// A plain GET with no headers, not supabase.functions.invoke. Lovable's crawler
+// renderer - what search engines and AI bots get when they open /property/<id>
+// - preflights every call anyway (get-public-property allows any header for
+// that), so this is about keeping the call as simple as it can be.
+// get-public-property is public (verify_jwt = false) and
 // strips agent contacts itself (invariant 4).
 export const PUBLIC_PROPERTY_URL = 'https://gbgrwjdmytaksrztcyzs.supabase.co/functions/v1/get-public-property';
 
