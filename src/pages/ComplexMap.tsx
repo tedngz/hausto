@@ -11,7 +11,7 @@ export default function ComplexMap() {
   return (
     <>
       <Helmet>
-        <title>Map of Vetted Luxury Complexes in Vietnam — Hausto</title>
+        <title>Vetted luxury complexes in Saigon and Hanoi - Hausto</title>
         <meta
           name="description"
           content="An editorial map of 100% vetted luxury rental complexes across Saigon and Hanoi. Browse by district, see realistic rent ranges, and tap a pin to open the building profile."

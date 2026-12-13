@@ -87,13 +87,13 @@ describe('renderDocument', () => {
 
   it('puts readable content in #root and keeps the app script', () => {
     expect(doc).toContain('<div id="root"><div data-prerender>');
-    expect(doc).toContain('<h1>Hausto - apartment rentals in Ho Chi Minh City');
+    expect(doc).toContain('<h1>Hausto - Saigon rental vibe check</h1>');
     expect(doc).toContain('10.000.000 ₫ a month');
     expect(doc).toContain('<script type="module" src="/assets/index-abc.js"></script>');
   });
 
   it('sets the head and no canonical or og:url, since index.html is every route fallback', () => {
-    expect(doc).toContain('<title>Hausto - Rent an apartment in Ho Chi Minh City, viewings arranged for you</title>');
+    expect(doc).toContain('<title>Hausto - Saigon rental vibe check</title>');
     expect(doc).not.toContain('content="old"');
     expect(doc).toContain('"@type":"FAQPage"');
     expect(doc.match(/<title>/g)).toHaveLength(1);
