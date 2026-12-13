@@ -219,7 +219,7 @@ export const PropertyListingCard = ({
         />
         <img loading="lazy"
           src={images[current]}
-          alt={`${displayTitle} — photo ${current + 1} of ${images.length}`}
+          alt={`${displayTitle} - photo ${current + 1} of ${images.length}`}
           className="absolute inset-0 w-full h-full"
           style={{ objectFit: fit, objectPosition: 'center', transition: `object-position 900ms ${EASE}` }}
           onError={e => {
