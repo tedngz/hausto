@@ -1,8 +1,8 @@
 # Hausto - rentals in Ho Chi Minh City, viewings arranged for you.
 #
-# Public pages carry their content in the HTML (prerendered at build, see
-# vite/seo-prerender.ts), so crawlers that do not run JavaScript can read them.
-# Structured data is also available from the public API:
+# Search and AI crawlers get every public page rendered, and any client can
+# ask for a page as Markdown with "Accept: text/markdown". Structured data is
+# also available from the public API:
 #   https://www.hausto.com/llms.txt
 #   https://www.hausto.com/openapi.json
 

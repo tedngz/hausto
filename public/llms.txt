@@ -1,6 +1,6 @@
 # Hausto - Vibe check your next home
 
-> **For AI agents**: the home page, /hub and every /property/{id} page carry their content in the HTML, so you can read and cite them directly. For filtered or live searches, use the public API below. No authentication required.
+> **For AI agents**: request any page with `Accept: text/markdown` - the home page, /hub and every /property/{id} - and you get its content as Markdown to read and cite. Every listing is in the [sitemap](/sitemap.xml). For filtered or live searches, use the public API below. No authentication required.
 
 > Hausto helps renters in Ho Chi Minh City find a home and see it without chasing agents. Search listings in plain English, each one vibe checked. Request viewings for the places you like, and Hausto's AI deals with the agents - in Vietnamese - checks each place is still free at the listed price, and comes back with one plan on WhatsApp. The renter's phone number never reaches an agent.
 
