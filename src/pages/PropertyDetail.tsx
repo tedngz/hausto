@@ -21,6 +21,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { ASSISTANT_OPEN_EVENT } from '@/lib/assistantEvents';
 import { DEEP_SCAN_EVENT } from '@/lib/deepScanEvents';
 import { rememberOfferInquiry } from '@/lib/offerInquiry';
+import { fetchPublicProperty } from '@/lib/publicProperty';
 
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -111,11 +112,10 @@ const PropertyDetail = () => {
       if (!id) return;
 
       try {
-        const { data, error } = await supabase.functions.invoke('get-public-property', {
-          body: { id },
-        });
+        // GET, not functions.invoke: see fetchPublicProperty.
+        const data = await fetchPublicProperty(id);
 
-        if (error || !data || data.error) {
+        if (!data) {
           setLoading(false);
           return;
         }

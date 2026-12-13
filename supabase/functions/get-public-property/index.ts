@@ -15,7 +15,14 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
-    const { id } = await req.json();
+    // GET ?id= is what the listing page uses: a plain GET needs no preflight,
+    // and Lovable's crawler renderer, which serves the page to search and AI
+    // bots, never sends the POST that supabase.functions.invoke makes - so
+    // every listing rendered for them as "Property Not Found". POST with a
+    // JSON body stays for the other callers.
+    const id = req.method === 'GET'
+      ? new URL(req.url).searchParams.get('id')
+      : (await req.json())?.id;
     if (!id || typeof id !== 'string') {
       return new Response(JSON.stringify({ error: 'Missing id' }), {
         status: 400,
