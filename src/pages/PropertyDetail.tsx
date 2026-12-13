@@ -272,7 +272,7 @@ const PropertyDetail = () => {
     <CurrencyProvider>
       {jsonLd && (
         <Helmet>
-          <title>{`${apartment!.title} — Hausto`}</title>
+          <title>{`${apartment!.title} - Hausto`}</title>
           <meta name="description" content={apartment!.description?.substring(0, 160) || `${apartment!.title} in ${apartment!.location}`} />
           <link rel="canonical" href={`https://www.hausto.com/property/${apartment!.id}`} />
           <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
@@ -320,7 +320,7 @@ const PropertyDetail = () => {
             </div>
           </div>
 
-          <h1 className="sr-only">{apartment.title} — {apartment.location}</h1>
+          <h1 className="sr-only">{apartment.title} - {apartment.location}</h1>
 
           <div className="max-w-[760px] mx-auto">
             <PropertyListingCard
