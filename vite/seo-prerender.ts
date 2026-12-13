@@ -1,35 +1,35 @@
 /**
- * Build-time prerendering for crawlers that do not run JavaScript.
+ * Build-time crawler copy for the home page, and the sitemap.
  *
- * The renter SPA ships an empty `<div id="root">`. Googlebot renders it; the
- * AI search crawlers do not - OAI-SearchBot (ChatGPT search), Claude-SearchBot
- * and Claude-User, PerplexityBot all read the HTML the server sends and stop.
- * To them every page on hausto.com was the same blank shell, so Hausto could
- * not be cited for "rent an apartment in Ho Chi Minh City" however good the
- * listings were.
+ * Lovable renders every page on request for *verified* crawlers - Google,
+ * Bing, and the AI search bots of ChatGPT, Claude, Perplexity and Gemini - so
+ * /hub and each /property/<id> reach them rendered, with no help from here.
+ * This once wrote hub.html and property/<id>.html as well, but Lovable's host
+ * serves those only at their .html addresses, never at /hub or
+ * /property/<id>, so they reached nobody and were dropped (2026-12-13).
  *
- * After `vite build`, this writes a real HTML document for the pages worth
- * citing: the home page, the hub, and one page per live HCMC listing, each
- * with its own title, description, canonical, Open Graph tags, JSON-LD and
- * readable content inside #root. It also writes sitemap.xml to match.
- *
- * Nothing changes for people. The static content is hidden the moment the
- * page's first script runs (the `hausto-js` class below), and React's
- * createRoot replaces it on mount - there is no hydration to mismatch.
+ * What is left:
+ * - index.html carries the home page's content inside #root, for crawlers
+ *   that are not on Lovable's verified list and read the HTML as sent.
+ *   Nothing changes for people: the copy is hidden the moment the page's
+ *   first script runs (the `hausto-js` class below), and React's createRoot
+ *   replaces it on mount.
+ * - sitemap.xml lists the home page, /hub, /terms, /privacy and every live
+ *   HCMC listing - the one place crawlers can find them all.
  *
  * Listings come from `public-property-search`, the same public contract the
  * llms.txt and the WhatsApp agent use, so nothing here can carry what that
  * function withholds (invariant 4: no agent numbers, `source_url` null).
  *
  * It must never break a build. The renter SPA publishes from Lovable, whose
- * build may have no network: if the API cannot be reached, the home page and
- * hub are still written from static copy, the listing pages are skipped, and
- * the build goes on. Listing pages are as fresh as the last publish.
+ * build may have no network: if the API cannot be reached, the home page is
+ * written from static copy, the sitemap lists no listings, and the build goes
+ * on. Both are as fresh as the last publish.
  *
  * Env:
  *   SEO_PRERENDER=off            skip entirely
  *   SEO_PRERENDER_FIXTURE=path   read listings from a JSON file (tests, offline)
- *   SEO_PRERENDER_MAX=n          cap on listing pages (default 1500)
+ *   SEO_PRERENDER_MAX=n          cap on listings read (default 1500)
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -74,7 +74,6 @@ export interface Page {
   /** HTML placed inside #root. */
   body: string;
   jsonLd?: object[];
-  image?: string;
   changefreq: 'daily' | 'weekly' | 'monthly';
   priority: number;
   lastmod?: string;
@@ -126,13 +125,6 @@ export function maskPhones(s: string): string {
 /** Dashes only - the house style has no em dash in anything a user reads. */
 function plain(s: string | null | undefined): string {
   return maskPhones((s ?? '').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim());
-}
-
-function clip(s: string, n: number): string {
-  if (s.length <= n) return s;
-  const cut = s.slice(0, n - 1);
-  const sp = cut.lastIndexOf(' ');
-  return `${(sp > n * 0.6 ? cut.slice(0, sp) : cut).trim()}…`;
 }
 
 /** HCMC's named (unnumbered) districts, as listings spell them without accents. */
@@ -338,150 +330,6 @@ ${nav()}
   };
 }
 
-/** Rows on the hub page. Every listing is in the sitemap; this is a sample. */
-const HUB_ROWS = 300;
-
-export function hubPage(listings: Listing[], asOf: string): Page {
-  const rows = listings
-    .slice(0, HUB_ROWS)
-    .map(
-      (l) =>
-        `    <tr><td><a href="/property/${esc(l.id)}">${esc(plain(l.title) || 'Rental listing')}</a></td><td>${esc(areaOf(l.location) ?? '')}</td><td>${esc(l.price_vnd ? formatVnd(l.price_vnd) : '')}</td><td>${esc(l.rooms ?? '')}</td><td>${esc(l.size ? `${l.size} m²` : '')}</td><td>${esc((l.style_tags ?? []).slice(0, 3).join(', '))}</td></tr>`,
-    )
-    .join('\n');
-
-  const body = `
-${nav()}
-<main>
-  <h1>Rentals in Ho Chi Minh City</h1>
-  <p>Verified rental listings in Ho Chi Minh City, each vibe checked, duplicates merged. Request viewings for up to five and Hausto arranges them with the agents for you.</p>
-  ${
-    listings.length
-      ? `<p>${listings.length} listings as of ${esc(asOf)}${listings.length > HUB_ROWS ? `, the latest ${HUB_ROWS} below` : ''}.</p>
-<table>
-  <thead><tr><th>Listing</th><th>Area</th><th>Rent a month</th><th>Rooms</th><th>Size</th><th>Vibe</th></tr></thead>
-  <tbody>
-${rows}
-  </tbody>
-</table>`
-      : ''
-  }
-  ${HOW_IT_WORKS}
-</main>`;
-
-  return {
-    route: '/hub',
-    title: 'Rentals in Ho Chi Minh City - Hausto',
-    description:
-      'Browse verified, vibe-checked rental apartments in Ho Chi Minh City with prices, sizes and areas. Request viewings and Hausto arranges them with the agents.',
-    body,
-    jsonLd: listings.length
-      ? [
-          {
-            '@context': 'https://schema.org',
-            '@type': 'ItemList',
-            name: 'Rentals in Ho Chi Minh City',
-            numberOfItems: listings.length,
-            itemListElement: listings.slice(0, 100).map((l, i) => ({
-              '@type': 'ListItem',
-              position: i + 1,
-              url: `${SITE}/property/${l.id}`,
-              name: plain(l.title),
-            })),
-          },
-        ]
-      : undefined,
-    changefreq: 'daily',
-    priority: 0.9,
-    lastmod: asOf,
-  };
-}
-
-export function listingPage(l: Listing, asOf: string): Page {
-  const title = plain(l.title) || 'Rental listing';
-  const area = areaOf(l.location);
-  const price = rent(l);
-  const checked = day(l.last_verified_at) ?? day(l.crawled_at);
-  const styles = (l.style_tags ?? []).filter(Boolean);
-  const highlights = (l.highlights ?? []).map(plain).filter(Boolean).slice(0, 12);
-  const amenities = (l.amenities ?? []).map(plain).filter(Boolean).slice(0, 20);
-  const desc = plain(l.description);
-  const facts: [string, string | null][] = [
-    ['Location', plain(l.location) || null],
-    ['Rent', price],
-    ['Rooms', l.rooms ? String(l.rooms) : null],
-    ['Size', l.size ? `${l.size} m²` : null],
-    ['Vibe', styles.length ? styles.join(', ') : null],
-    ['Last checked live on its source', checked],
-  ];
-
-  const summary = [title, area ? `in ${area}, Ho Chi Minh City` : null, price ? `- ${price}` : null]
-    .filter(Boolean)
-    .join(' ');
-
-  const body = `
-${nav()}
-<main>
-  <article>
-    <h1>${esc(title)}</h1>
-    ${l.images?.[0] ? `<img src="${esc(l.images[0])}" alt="${esc(title)}" width="800" loading="lazy">` : ''}
-    <dl>
-${facts
-  .filter(([, v]) => v)
-  .map(([k, v]) => `      <dt>${esc(k)}</dt><dd>${esc(v)}</dd>`)
-  .join('\n')}
-    </dl>
-    ${desc ? `<h2>About this place</h2>\n    <p>${esc(desc)}</p>` : ''}
-    ${highlights.length ? `<h2>Highlights</h2>\n    <ul>${highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
-    ${amenities.length ? `<h2>Amenities</h2>\n    <ul>${amenities.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
-    <h2>See it without chasing the agent</h2>
-    <p>Request a viewing on Hausto. Hausto contacts the agent in Vietnamese, confirms the place is still available at this price, and sends your viewing plan on WhatsApp. The agent never gets your phone number.</p>
-    <p><a href="/hub">More rentals in Ho Chi Minh City</a></p>
-  </article>
-</main>`;
-
-  return {
-    route: `/property/${l.id}`,
-    title: `${clip(title, 70)} - Hausto`,
-    description: clip(desc ? `${summary}. ${desc}` : `${summary}. Vibe checked on Hausto, with viewings arranged for you.`, 158),
-    body,
-    image: l.images?.[0],
-    jsonLd: [
-      {
-        '@context': 'https://schema.org',
-        '@type': 'RealEstateListing',
-        name: title,
-        description: desc || undefined,
-        url: `${SITE}/property/${l.id}`,
-        image: l.images?.slice(0, 5),
-        datePosted: day(l.listed_at) ?? undefined,
-        dateModified: checked ?? undefined,
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: plain(l.location) || 'Ho Chi Minh City',
-          addressRegion: 'Ho Chi Minh City',
-          addressCountry: 'VN',
-        },
-        ...(l.price_vnd && l.price_vnd > 0
-          ? {
-              offers: {
-                '@type': 'Offer',
-                price: l.price_vnd,
-                priceCurrency: 'VND',
-                businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut',
-                availability: 'https://schema.org/InStock',
-              },
-            }
-          : {}),
-        ...(l.size ? { floorSize: { '@type': 'QuantitativeValue', value: Number(l.size) || l.size, unitCode: 'MTK' } } : {}),
-      },
-    ],
-    changefreq: 'daily',
-    priority: 0.7,
-    lastmod: checked ?? asOf,
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Document
 
@@ -496,28 +344,23 @@ function setMeta(html: string, attr: 'name' | 'property', key: string, value: st
   return re.test(html) ? html.replace(re, tag) : html.replace('</head>', `    ${tag}\n  </head>`);
 }
 
+/**
+ * index.html with the page's head and its content inside #root. Only the home
+ * page is written now. index.html is also what the host serves for every
+ * route with no file of its own (/hub, /property/<id>, /terms), so it names
+ * no canonical or og:url - those would point every route at / - and leaves
+ * both to the page that renders (Index.tsx, PropertyDetail.tsx).
+ */
 export function renderDocument(template: string, page: Page): string {
-  const url = page.route === '/' ? `${SITE}/` : `${SITE}${page.route}`;
   let html = template;
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(page.title)}</title>`);
   html = setMeta(html, 'name', 'description', page.description);
   html = setMeta(html, 'property', 'og:title', page.title);
   html = setMeta(html, 'property', 'og:description', page.description);
-  // index.html is also what the host serves for every route with no file of
-  // its own (/complexes/<slug>, /terms, a listing newer than the publish). A
-  // canonical or og:url there would name / as the page for all of them, so
-  // the home page leaves both to Index.tsx, which sets them when it renders.
-  const isHome = page.route === '/';
-  if (!isHome) html = setMeta(html, 'property', 'og:url', url);
-  if (page.image) {
-    html = setMeta(html, 'property', 'og:image', page.image);
-    html = setMeta(html, 'name', 'twitter:image', page.image);
-  }
 
   html = html.replace(/\s*<link rel="canonical"[^>]*>/i, '');
   const extraHead = [
-    ...(isHome ? [] : [`<link rel="canonical" href="${esc(url)}" />`]),
     // JSON-LD: `<` escaped so no string inside it can close the script tag.
     ...(page.jsonLd ?? []).map(
       (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`,
@@ -531,7 +374,14 @@ export function renderDocument(template: string, page: Page): string {
   return html.replace(root, `<div id="root"><div data-prerender>${page.body}</div></div>`);
 }
 
-export function renderSitemap(pages: { route: string; changefreq: string; priority: number; lastmod?: string }[]): string {
+export interface SitemapEntry {
+  route: string;
+  changefreq: string;
+  priority: number;
+  lastmod?: string;
+}
+
+export function renderSitemap(pages: SitemapEntry[]): string {
   const urls = pages
     .map((p) => {
       const loc = p.route === '/' ? `${SITE}/` : `${SITE}${p.route}`;
@@ -541,11 +391,25 @@ export function renderSitemap(pages: { route: string; changefreq: string; priori
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
-/** Routes with no prerendered body that still belong in the sitemap. */
-const OTHER_SITEMAP_ROUTES = [
-  { route: '/terms', changefreq: 'monthly', priority: 0.4 },
-  { route: '/privacy', changefreq: 'monthly', priority: 0.3 },
-] as const;
+/**
+ * Every URL the sitemap lists: the home page, the hub, the policies and one
+ * entry per live listing, dated by when it was last checked live on its
+ * source. Lovable renders each for verified crawlers.
+ */
+export function sitemapEntries(home: Page, listings: Listing[], asOf: string): SitemapEntry[] {
+  return [
+    home,
+    { route: '/hub', changefreq: 'daily', priority: 0.9, lastmod: asOf },
+    { route: '/terms', changefreq: 'monthly', priority: 0.4 },
+    { route: '/privacy', changefreq: 'monthly', priority: 0.3 },
+    ...listings.map((l) => ({
+      route: `/property/${l.id}`,
+      changefreq: 'daily',
+      priority: 0.7,
+      lastmod: day(l.last_verified_at) ?? day(l.crawled_at) ?? asOf,
+    })),
+  ];
+}
 
 // ---------------------------------------------------------------------------
 // Data
@@ -619,21 +483,14 @@ export function seoPrerender(): Plugin {
         try {
           ({ listings, stats } = await loadListings(log));
         } catch (e) {
-          log(`listings unavailable, writing static pages only: ${(e as Error).message}`);
+          log(`listings unavailable, writing the home page and a sitemap without listings: ${(e as Error).message}`);
         }
 
-        const pages: Page[] = [homePage(listings, stats, asOf), hubPage(listings, asOf), ...listings.map((l) => listingPage(l, asOf))];
-
-        for (const page of pages) {
-          // `/hub` -> hub.html, not hub/index.html: static hosts serve the
-          // extensionless URL from the .html file, where a directory index is
-          // often reached only with a trailing slash (or after a redirect).
-          const file = page.route === '/' ? templatePath : path.join(outDir, `${page.route.replace(/^\//, '')}.html`);
-          await fs.mkdir(path.dirname(file), { recursive: true });
-          await fs.writeFile(file, renderDocument(template, page));
-        }
-        await fs.writeFile(path.join(outDir, 'sitemap.xml'), renderSitemap([...pages, ...OTHER_SITEMAP_ROUTES]));
-        log(`wrote ${pages.length} pages (${listings.length} listings) and sitemap.xml under ${path.relative(root, outDir) || '.'}`);
+        const home = homePage(listings, stats, asOf);
+        await fs.writeFile(templatePath, renderDocument(template, home));
+        const entries = sitemapEntries(home, listings, asOf);
+        await fs.writeFile(path.join(outDir, 'sitemap.xml'), renderSitemap(entries));
+        log(`wrote the home page and sitemap.xml (${entries.length} URLs, ${listings.length} listings) under ${path.relative(root, outDir) || '.'}`);
       } catch (e) {
         // Never fail the build over this: the SPA works without it.
         console.warn(`[seo-prerender] skipped: ${(e as Error).message}`);

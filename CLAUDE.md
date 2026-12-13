@@ -391,14 +391,32 @@ deploy bundles them, which is after merge.
 
 The renter SPA publishes from Lovable, not from a workflow.
 
-Every renter-SPA build also runs `vite/seo-prerender.ts`, which writes real
-HTML for `/`, `/hub` and each live HCMC listing (`property/<id>.html`) plus
-`sitemap.xml`, so AI search crawlers that do not run JavaScript can read and
-cite them. It reads `public-property-search`, never fails the build, and falls
-back to the home page and hub alone when the API is unreachable. Its copy (how
-it works, pricing, FAQ) restates `public/llms.txt`: change one, change both.
-After a publish, `curl -s -A OAI-SearchBot https://www.hausto.com/hub | grep -c '<div data-prerender>'`
-should print 1.
+**What crawlers see.** Lovable renders each page on request for *verified*
+crawlers (Google, Bing, and the AI search bots of ChatGPT, Claude, Perplexity
+and Gemini), and serves any client that sends `Accept: text/markdown` the same
+render as Markdown - which is how to check it. Lovable caches renders, so add a
+fresh query string:
+
+```sh
+curl -s -H "Accept: text/markdown" "https://www.hausto.com/property/<id>?v=$RANDOM"
+```
+
+Its renderer snapshots about 1.8s in and drops whatever has not arrived, and it
+adds a header of its own to every request, so each cross-origin call is
+preflighted. A page whose data comes from an edge function needs both: the
+function must allow whatever headers a preflight asks for
+(`get-public-property` does), and the request must start early -
+`index.html` starts the listing's request inline, before the app downloads
+(`src/lib/publicProperty.ts`). Without either, every listing read "Property Not
+Found" to crawlers until 2026-12-13.
+
+The host serves a file only at its exact path - `hub.html` at `/hub.html`,
+never at `/hub` - so a build cannot add per-route HTML. Every renter-SPA build
+runs `vite/seo-prerender.ts`, which writes the home page's copy into
+`index.html` (for crawlers not on Lovable's list) and `sitemap.xml` with every
+live listing. It reads `public-property-search` and never fails the build. Its
+copy (how it works, pricing, FAQ) restates `public/llms.txt`: change one,
+change both.
 
 ## Secrets: set them in the dashboard
 

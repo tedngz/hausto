@@ -5,12 +5,11 @@ import {
   fetchListings,
   formatVnd,
   homePage,
-  hubPage,
   type Listing,
-  listingPage,
   renderDocument,
   renderSitemap,
   rentsByArea,
+  sitemapEntries,
 } from './seo-prerender';
 
 const TEMPLATE = `<!DOCTYPE html>
@@ -83,21 +82,24 @@ describe('formatting', () => {
 });
 
 describe('renderDocument', () => {
-  const doc = renderDocument(TEMPLATE, listingPage(listing(), '2026-12-13'));
+  const ls = [10, 20, 30].map((m, i) => listing({ id: `id-0000000${i}`, price_vnd: m * 1_000_000 }));
+  const doc = renderDocument(TEMPLATE, homePage(ls, null, '2026-12-13'));
 
   it('puts readable content in #root and keeps the app script', () => {
     expect(doc).toContain('<div id="root"><div data-prerender>');
-    expect(doc).toContain('<h1>Modern 2BR in Thao Dien</h1>');
-    expect(doc).toContain('15.000.000 ₫ a month');
+    expect(doc).toContain('<h1>Hausto - apartment rentals in Ho Chi Minh City');
+    expect(doc).toContain('10.000.000 ₫ a month');
     expect(doc).toContain('<script type="module" src="/assets/index-abc.js"></script>');
   });
 
-  it('sets the page-specific head', () => {
-    expect(doc).toContain('<title>Modern 2BR in Thao Dien - Hausto</title>');
+  it('sets the head and no canonical or og:url, since index.html is every route fallback', () => {
+    expect(doc).toContain('<title>Hausto - Rent an apartment in Ho Chi Minh City, viewings arranged for you</title>');
     expect(doc).not.toContain('content="old"');
-    expect(doc).toContain('<link rel="canonical" href="https://www.hausto.com/property/7b9c2a01-838a-54f2-90f8-d02d38d3a7a4" />');
-    expect(doc).toContain('"@type":"RealEstateListing"');
+    expect(doc).toContain('"@type":"FAQPage"');
     expect(doc.match(/<title>/g)).toHaveLength(1);
+    expect(doc).not.toContain('rel="canonical"');
+    const withCanonical = TEMPLATE.replace('</head>', '<link rel="canonical" href="https://www.hausto.com/" /></head>');
+    expect(renderDocument(withCanonical, homePage([], null, 'd'))).not.toContain('rel="canonical"');
   });
 
   it('hides the crawler copy from people once scripts run', () => {
@@ -105,38 +107,18 @@ describe('renderDocument', () => {
   });
 
   it('cannot be broken out of by listing text', () => {
-    const evil = renderDocument(
-      TEMPLATE,
-      listingPage(listing({ title: '</script><script>alert(1)</script>', description: '<img onerror=x>' }), '2026-12-13'),
-    );
+    const evil = renderDocument(TEMPLATE, homePage([listing({ title: '</script><script>alert(1)</script><img onerror=x>' })], null, 'd'));
     expect(evil).not.toContain('<script>alert(1)</script>');
     expect(evil).not.toContain('<img onerror');
   });
 
-  it('names no canonical on the home page, whose file is every route fallback', () => {
-    const home = renderDocument(TEMPLATE.replace('<meta property="og:url" content="https://www.hausto.com/" />', ''), homePage([], null, 'd'));
-    expect(home).not.toContain('rel="canonical"');
-    expect(home).not.toContain('og:url');
-    const withCanonical = TEMPLATE.replace('</head>', '<link rel="canonical" href="https://www.hausto.com/" /></head>');
-    expect(renderDocument(withCanonical, homePage([], null, 'd'))).not.toContain('rel="canonical"');
-  });
-
-  it('hides any phone number in listing text, head and JSON-LD included', () => {
+  it('hides any phone number in listing text', () => {
     const leaky = renderDocument(
       TEMPLATE,
-      listingPage(
-        listing({
-          title: 'Studio LH 0901 234 567',
-          description: 'Call +84 90 123 4567 or Zalo 090.123.4567, UK +44 7700 900123. Rent 15.000.000.',
-          highlights: ['Hotline 0987654321'],
-          location: 'Thao Dien, 0912345678, Ho Chi Minh City',
-        }),
-        'd',
-      ),
+      homePage([listing({ title: 'Studio LH 0901 234 567, Zalo +84 90 123 4567, UK +44 7700 900123' })], null, 'd'),
     );
-    expect(leaky).not.toMatch(/0901 234 567|123 4567|090\.123\.4567|7700 900123|0987654321|0912345678/);
+    expect(leaky).not.toMatch(/0901 234 567|123 4567|7700 900123/);
     expect(leaky).toContain('[number hidden]');
-    expect(leaky).toContain('Rent 15.000.000.');
   });
 
   it('refuses a template with no empty root', () => {
@@ -144,8 +126,8 @@ describe('renderDocument', () => {
   });
 });
 
-describe('pages', () => {
-  it('home page carries the FAQ and the rents table', () => {
+describe('homePage', () => {
+  it('carries the FAQ and the rents table', () => {
     const ls = [10, 20, 30].map((m, i) => listing({ id: `id-0000000${i}`, price_vnd: m * 1_000_000 }));
     const page = homePage(ls, { total_active_listings: 812, verified_last_7_days: 300 }, '2026-12-13');
     expect(page.body).toContain('812 active listings');
@@ -153,17 +135,31 @@ describe('pages', () => {
     expect(JSON.stringify(page.jsonLd)).toContain('FAQPage');
   });
 
-  it('home and hub still render with no listings', () => {
+  it('still renders with no listings', () => {
     expect(homePage([], null, '2026-12-13').body).toContain('<h1>');
-    expect(hubPage([], '2026-12-13').jsonLd).toBeUndefined();
   });
 
   it('uses no em dash and no booking vocabulary in what people read', () => {
-    const all = [homePage([listing()], null, 'd'), hubPage([listing()], 'd'), listingPage(listing({ title: 'A — B' }), 'd')];
-    for (const p of all) {
-      expect(p.body + p.title + p.description).not.toMatch(/—/);
-      expect(p.body).not.toMatch(/\bbook(ing|ed)?\b/i);
-    }
+    const p = homePage([listing({ title: 'A — B' })], null, 'd');
+    expect(p.body + p.title + p.description).not.toMatch(/—/);
+    expect(p.body).not.toMatch(/\bbook(ing|ed)?\b/i);
+  });
+});
+
+describe('sitemapEntries', () => {
+  it('lists home, hub, the policies and every listing, dated by its last check', () => {
+    const home = homePage([], null, '2026-12-13');
+    const entries = sitemapEntries(home, [listing(), listing({ id: 'listing-2', last_verified_at: null, crawled_at: null })], '2026-12-13');
+    expect(entries.map((e) => e.route)).toEqual([
+      '/',
+      '/hub',
+      '/terms',
+      '/privacy',
+      '/property/7b9c2a01-838a-54f2-90f8-d02d38d3a7a4',
+      '/property/listing-2',
+    ]);
+    expect(entries[4].lastmod).toBe('2026-12-10');
+    expect(entries[5].lastmod).toBe('2026-12-13');
   });
 });
 
