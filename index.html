@@ -35,6 +35,22 @@
     }
     </script>
     <meta name="twitter:image" content="https://www.hausto.com/lovable-uploads/15e7e5a0-a35d-46c1-b0ba-9e273a963e39.png" />
+    <script>
+      // On a listing page, ask for the listing now, while the app downloads,
+      // rather than after it mounts: Lovable's crawler renderer snapshots
+      // about 1.8s in, and a request started by the page itself landed after
+      // that. fetchPublicProperty (src/lib/publicProperty.ts) picks it up.
+      (function () {
+        var m = location.pathname.match(/^\/property\/([A-Za-z0-9-]{8,64})\/?$/);
+        if (!m) return;
+        window.__haustoListing = {
+          id: m[1],
+          data: fetch('https://gbgrwjdmytaksrztcyzs.supabase.co/functions/v1/get-public-property?id=' + m[1])
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; }),
+        };
+      })();
+    </script>
   </head>
 
   <body>

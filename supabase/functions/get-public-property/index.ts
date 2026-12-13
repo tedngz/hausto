@@ -58,14 +58,25 @@ Deno.serve(async (req) => {
     // the column grants, so the strip below is the whole guarantee.
     const db = createClient(supabaseUrl, serviceKey);
 
-    // Try internal properties first
-    const { data: property } = await db
-      .from('properties')
-      .select('*')
-      .eq('id', id)
-      .eq('is_active', true)
-      .gte('last_activated_at', new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString())
-      .maybeSingle();
+    // Both tables at once; an internal listing still wins. One after the
+    // other cost a round trip, and the listing page's data has to land
+    // before Lovable's crawler renderer takes its snapshot (about 1.8s in).
+    const [{ data: property }, { data: ext }] = await Promise.all([
+      db
+        .from('properties')
+        .select('*')
+        .eq('id', id)
+        .eq('is_active', true)
+        .gte('last_activated_at', new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString())
+        .maybeSingle(),
+      db
+        .from('external_properties')
+        .select('*')
+        .eq('id', id)
+        .eq('is_active', true)
+        .eq('raw_only', false)
+        .maybeSingle(),
+    ]);
 
     if (property) {
       const { data: realtor } = await db
@@ -90,13 +101,6 @@ Deno.serve(async (req) => {
     }
 
     // Fallback: external_properties
-    const { data: ext } = await db
-      .from('external_properties')
-      .select('*')
-      .eq('id', id)
-      .eq('is_active', true)
-      .eq('raw_only', false)
-      .maybeSingle();
 
     if (ext) {
       const property = {

@@ -17,6 +17,39 @@ describe('fetchPublicProperty', () => {
     expect(calls[0].init).toBeUndefined();
   });
 
+  it('uses the request index.html started for the same listing, once', async () => {
+    let calls = 0;
+    const fake = (async () => {
+      calls++;
+      return new Response(JSON.stringify({ source: 'external', property: { id: 'late' } }));
+    }) as unknown as typeof fetch;
+    const w: { __haustoListing?: { id: string; data: Promise<Record<string, unknown> | null> } } = {
+      __haustoListing: { id: 'a', data: Promise.resolve({ source: 'external', property: { id: 'early' } }) },
+    };
+
+    expect((await fetchPublicProperty('a', fake, w))?.property.id).toBe('early');
+    expect(calls).toBe(0);
+    expect(w.__haustoListing).toBeUndefined();
+    expect((await fetchPublicProperty('a', fake, w))?.property.id).toBe('late');
+    expect(calls).toBe(1);
+  });
+
+  it('ignores an early request for another listing, and retries one that failed', async () => {
+    let calls = 0;
+    const fake = (async () => {
+      calls++;
+      return new Response(JSON.stringify({ source: 'external', property: { id: 'fresh' } }));
+    }) as unknown as typeof fetch;
+
+    const other = { __haustoListing: { id: 'b', data: Promise.resolve({ source: 'external', property: { id: 'b' } }) } };
+    expect((await fetchPublicProperty('a', fake, other))?.property.id).toBe('fresh');
+    expect(other.__haustoListing).toBeDefined();
+
+    const failed = { __haustoListing: { id: 'a', data: Promise.resolve(null) } };
+    expect((await fetchPublicProperty('a', fake, failed))?.property.id).toBe('fresh');
+    expect(calls).toBe(2);
+  });
+
   it('gives null for a missing listing, an error body or a failed call', async () => {
     const answer = (body: string, status = 200) =>
       (async () => new Response(body, { status })) as unknown as typeof fetch;
