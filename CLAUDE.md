@@ -391,6 +391,15 @@ deploy bundles them, which is after merge.
 
 The renter SPA publishes from Lovable, not from a workflow.
 
+Every renter-SPA build also runs `vite/seo-prerender.ts`, which writes real
+HTML for `/`, `/hub` and each live HCMC listing (`property/<id>.html`) plus
+`sitemap.xml`, so AI search crawlers that do not run JavaScript can read and
+cite them. It reads `public-property-search`, never fails the build, and falls
+back to the home page and hub alone when the API is unreachable. Its copy (how
+it works, pricing, FAQ) restates `public/llms.txt`: change one, change both.
+After a publish, `curl -s -A OAI-SearchBot https://www.hausto.com/hub | grep -c '<div data-prerender>'`
+should print 1.
+
 ## Secrets: set them in the dashboard
 
 Set edge-function secrets at
