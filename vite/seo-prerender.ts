@@ -109,9 +109,23 @@ function day(iso: string | null | undefined): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 }
 
+/**
+ * Phone-shaped text, in the patterns `_shared/viewing/privacy.ts` checks for:
+ * a Vietnamese mobile in any written shape, or any number with a country code.
+ * Live listings carry none today (the crawlers mask them), but this HTML sits
+ * in crawler caches long after a publish, so it is masked here as well
+ * (invariant 4: a number on a listing is for the renter who chose to call).
+ */
+const PHONE_VN = /(?<!\d)(?:\+?84|0)[\s.-]?[35789](?:[\s.-]?\d){8}(?!\d)/g;
+const PHONE_INTL = /(?<![\d.,])(?:\+|00)[1-9](?:[\s.-]?\d){6,14}(?!\d)/g;
+
+export function maskPhones(s: string): string {
+  return s.replace(PHONE_VN, '[number hidden]').replace(PHONE_INTL, '[number hidden]');
+}
+
 /** Dashes only - the house style has no em dash in anything a user reads. */
 function plain(s: string | null | undefined): string {
-  return (s ?? '').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim();
+  return maskPhones((s ?? '').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim());
 }
 
 function clip(s: string, n: number): string {
@@ -121,21 +135,46 @@ function clip(s: string, n: number): string {
   return `${(sp > n * 0.6 ? cut.slice(0, sp) : cut).trim()}…`;
 }
 
-const CITY_WORDS = /^(ho chi minh( city)?|hcm( city)?|hcmc|tp\.? ?hcm|saigon|sài gòn|thành phố hồ chí minh|tp\.? hồ chí minh|vietnam|việt nam|viet nam)$/i;
+/** HCMC's named (unnumbered) districts, as listings spell them without accents. */
+const NAMED_DISTRICTS = [
+  'Binh Thanh', 'Phu Nhuan', 'Tan Binh', 'Tan Phu', 'Go Vap', 'Binh Tan', 'Thu Duc',
+  'Binh Chanh', 'Nha Be', 'Hoc Mon', 'Cu Chi', 'Can Gio',
+];
 
 /**
- * The area a listing is in, read off its free-text location: the last comma
- * segment that is not the city or country. "Thao Dien, Thu Duc, Ho Chi Minh
- * City" gives "Thu Duc". Good enough to group rents by; not an address.
+ * Wards that listings name without their district, mostly since the 2025
+ * reform dropped the district level, mapped to the district renters still
+ * search by. Only wards whose district is not in doubt.
+ */
+const WARD_DISTRICT: [RegExp, string][] = [
+  [/\b(sai gon|ben nghe|ben thanh|da kao|tan dinh)\b/, 'District 1'],
+  [/\b(thao dien|an khanh|an phu|thu thiem|binh trung( tay| dong)?|cat lai)\b/, 'District 2'],
+  [/\b(vinh hoi|khanh hoi|xom chieu)\b/, 'District 4'],
+  [/\b(phu my hung|tan hung|tan phong)\b/, 'District 7'],
+];
+
+function unaccent(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+}
+
+/**
+ * The district a listing is in, read off its free-text location, which the
+ * sources write every way there is: "district 4", "Quận 4", "Binh Thanh
+ * District", "District Binh Thanh", "Commune Nha Be", "Ward Sai Gon". A
+ * numbered district wins, then a named one (not when it names a ward, as
+ * "Tan Phu ward" in District 7 does), then a known ward. Null when none fits:
+ * this groups rents by area and is not an address.
  */
 export function areaOf(location: string | null): string | null {
   if (!location) return null;
-  const parts = location.split(',').map((p) => p.trim()).filter(Boolean);
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const p = parts[i];
-    if (CITY_WORDS.test(p) || /^\d{5,6}$/.test(p)) continue;
-    return p.replace(/^quận\s+/i, 'District ').replace(/^q\.?\s*(\d+)$/i, 'District $1');
+  const s = unaccent(location);
+  const numbered = s.match(/\b(?:district|dist\.?|quan|q\.?)\s*(\d{1,2})\b/);
+  if (numbered && Number(numbered[1]) >= 1 && Number(numbered[1]) <= 12) return `District ${Number(numbered[1])}`;
+  for (const name of NAMED_DISTRICTS) {
+    const n = name.toLowerCase();
+    if (new RegExp(`(?<!(ward|phuong|p\\.)\\s)\\b${n}\\b(?!\\s+(ward|phuong))`).test(s)) return name;
   }
+  for (const [re, district] of WARD_DISTRICT) if (re.test(s)) return district;
   return null;
 }
 
@@ -151,7 +190,7 @@ export interface AreaRent {
   medianVnd: number;
 }
 
-/** Median asking rent per area, areas with at least `min` priced listings. */
+/** Median asking rent per area (to the nearest 100.000 ₫), areas with at least `min` priced listings. */
 export function rentsByArea(listings: Listing[], min = 3): AreaRent[] {
   const by = new Map<string, number[]>();
   for (const l of listings) {
@@ -163,7 +202,7 @@ export function rentsByArea(listings: Listing[], min = 3): AreaRent[] {
   }
   return [...by.entries()]
     .filter(([, xs]) => xs.length >= min)
-    .map(([area, xs]) => ({ area, count: xs.length, medianVnd: median(xs) }))
+    .map(([area, xs]) => ({ area, count: xs.length, medianVnd: Math.round(median(xs) / 100_000) * 100_000 }))
     .sort((a, b) => b.count - a.count || a.area.localeCompare(b.area));
 }
 
@@ -252,7 +291,7 @@ ${rows.map((r) => `    <tr><td>${esc(r.area)}</td><td>${r.count}</td><td>${esc(f
 
 export function homePage(listings: Listing[], stats: SearchStats | null, asOf: string): Page {
   const rows = rentsByArea(listings);
-  const priced = listings.filter((l) => l.price_vnd && l.price_vnd > 0).length;
+  const inTable = rows.reduce((n, r) => n + r.count, 0);
   const statLine =
     stats?.total_active_listings
       ? `<p>${stats.total_active_listings.toLocaleString('en-US')} active listings${
@@ -268,7 +307,7 @@ ${nav()}
   <p>${esc(ONE_LINE)} Search listings in plain English, each one vibe checked. Request viewings for the places you like, and Hausto deals with the agents - in Vietnamese - checks each place is still free at the listed price, and comes back with one plan on WhatsApp.</p>
   ${statLine}
   ${HOW_IT_WORKS}
-  ${areaTable(rows, priced, asOf)}
+  ${areaTable(rows, inTable, asOf)}
   ${latest.length ? `<h2>Latest rentals in Ho Chi Minh City</h2>\n<ul>\n${latest.map((l) => `  <li>${listingLine(l)}</li>`).join('\n')}\n</ul>\n<p><a href="/hub">Browse every listing</a></p>` : '<p><a href="/hub">Browse rentals in Ho Chi Minh City</a></p>'}
   ${PRICING}
   <h2>Questions</h2>
@@ -465,7 +504,12 @@ export function renderDocument(template: string, page: Page): string {
   html = setMeta(html, 'name', 'description', page.description);
   html = setMeta(html, 'property', 'og:title', page.title);
   html = setMeta(html, 'property', 'og:description', page.description);
-  html = setMeta(html, 'property', 'og:url', url);
+  // index.html is also what the host serves for every route with no file of
+  // its own (/complexes/<slug>, /terms, a listing newer than the publish). A
+  // canonical or og:url there would name / as the page for all of them, so
+  // the home page leaves both to Index.tsx, which sets them when it renders.
+  const isHome = page.route === '/';
+  if (!isHome) html = setMeta(html, 'property', 'og:url', url);
   if (page.image) {
     html = setMeta(html, 'property', 'og:image', page.image);
     html = setMeta(html, 'name', 'twitter:image', page.image);
@@ -473,7 +517,7 @@ export function renderDocument(template: string, page: Page): string {
 
   html = html.replace(/\s*<link rel="canonical"[^>]*>/i, '');
   const extraHead = [
-    `<link rel="canonical" href="${esc(url)}" />`,
+    ...(isHome ? [] : [`<link rel="canonical" href="${esc(url)}" />`]),
     // JSON-LD: `<` escaped so no string inside it can close the script tag.
     ...(page.jsonLd ?? []).map(
       (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`,

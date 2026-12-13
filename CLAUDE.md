@@ -397,7 +397,7 @@ HTML for `/`, `/hub` and each live HCMC listing (`property/<id>.html`) plus
 cite them. It reads `public-property-search`, never fails the build, and falls
 back to the home page and hub alone when the API is unreachable. Its copy (how
 it works, pricing, FAQ) restates `public/llms.txt`: change one, change both.
-After a publish, `curl -s -A OAI-SearchBot https://www.hausto.com/hub | grep -c data-prerender`
+After a publish, `curl -s -A OAI-SearchBot https://www.hausto.com/hub | grep -c '<div data-prerender>'`
 should print 1.
 
 ## Secrets: set them in the dashboard

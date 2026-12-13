@@ -56,10 +56,20 @@ describe('formatting', () => {
     expect(esc('<a href="x">&\'')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&#39;');
   });
 
-  it('reads the area off a free-text location', () => {
+  it('reads the district off a free-text location, however it is written', () => {
     expect(areaOf('Thao Dien, Thu Duc, Ho Chi Minh City')).toBe('Thu Duc');
     expect(areaOf('12 Le Loi, Quận 1, TP. HCM, Vietnam')).toBe('District 1');
+    expect(areaOf('346 Ben Van Don, ward 1, district 4, Ho Chi Minh City')).toBe('District 4');
+    expect(areaOf('117 Nguyen Dinh Chieu District 3, Ho Chi Minh City')).toBe('District 3');
     expect(areaOf('Binh Thanh, HCMC')).toBe('Binh Thanh');
+    expect(areaOf('Sunwah Pearl, Nguyen Huu Canh, Binh Thanh District, Ho Chi Minh City')).toBe('Binh Thanh');
+    expect(areaOf('Vinhomes Central Park, Ward 22, District Binh Thanh, Ho Chi Minh City')).toBe('Binh Thanh');
+    expect(areaOf('Pho Quang, Ward 9, District Phu Nhuan, Ho Chi Minh City')).toBe('Phu Nhuan');
+    expect(areaOf('Celesta Rise, Duong Nguyen Huu Tho, Commune Nha Be, Ho Chi Minh City')).toBe('Nha Be');
+    expect(areaOf('Nguyen Van Linh street, Tan Phu ward, district 7, Ho Chi Minh City')).toBe('District 7');
+    expect(areaOf('Nguyen Luong Bang, Tan Phu Ward, Ho Chi Minh City')).toBeNull();
+    expect(areaOf('Vinhomes Golden River Ba Son, Pho Ton Duc Thang, Ward Sai Gon, Ho Chi Minh City')).toBe('District 1');
+    expect(areaOf('Duong Ben Van Don, Ward Vinh Hoi, Ho Chi Minh City')).toBe('District 4');
     expect(areaOf('Ho Chi Minh City')).toBeNull();
     expect(areaOf(null)).toBeNull();
   });
@@ -101,6 +111,32 @@ describe('renderDocument', () => {
     );
     expect(evil).not.toContain('<script>alert(1)</script>');
     expect(evil).not.toContain('<img onerror');
+  });
+
+  it('names no canonical on the home page, whose file is every route fallback', () => {
+    const home = renderDocument(TEMPLATE.replace('<meta property="og:url" content="https://www.hausto.com/" />', ''), homePage([], null, 'd'));
+    expect(home).not.toContain('rel="canonical"');
+    expect(home).not.toContain('og:url');
+    const withCanonical = TEMPLATE.replace('</head>', '<link rel="canonical" href="https://www.hausto.com/" /></head>');
+    expect(renderDocument(withCanonical, homePage([], null, 'd'))).not.toContain('rel="canonical"');
+  });
+
+  it('hides any phone number in listing text, head and JSON-LD included', () => {
+    const leaky = renderDocument(
+      TEMPLATE,
+      listingPage(
+        listing({
+          title: 'Studio LH 0901 234 567',
+          description: 'Call +84 90 123 4567 or Zalo 090.123.4567, UK +44 7700 900123. Rent 15.000.000.',
+          highlights: ['Hotline 0987654321'],
+          location: 'Thao Dien, 0912345678, Ho Chi Minh City',
+        }),
+        'd',
+      ),
+    );
+    expect(leaky).not.toMatch(/0901 234 567|123 4567|090\.123\.4567|7700 900123|0987654321|0912345678/);
+    expect(leaky).toContain('[number hidden]');
+    expect(leaky).toContain('Rent 15.000.000.');
   });
 
   it('refuses a template with no empty root', () => {
