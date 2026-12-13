@@ -418,6 +418,13 @@ live listing. It reads `public-property-search` and never fails the build. Its
 copy (how it works, pricing, FAQ) restates `public/llms.txt`: change one,
 change both.
 
+The sitemap only changes when the SPA is published, so `indexnow-submit`
+tells IndexNow (Bing, which feeds ChatGPT search, and the engines sharing its
+submissions) every day at 04:37 which HCMC listings appeared or went away.
+Runs are logged in `indexnow_runs`. Its key is public by design and must match
+`public/<key>.txt` (`_shared/indexnow.ts`). `POST {"all": true}` resubmits
+every live listing; `{"dryRun": true}` lists the URLs without sending.
+
 ## Secrets: set them in the dashboard
 
 Set edge-function secrets at
