@@ -249,17 +249,6 @@ export const PropertyListingCard = ({
           </div>
         )}
 
-        {/* Ask the assistant about this listing */}
-        <button
-          type="button"
-          aria-label="Ask Hausto Agent about this property"
-          title="Ask the Hausto Assistant about this property"
-          onClick={askAssistant}
-          className="absolute top-8 right-5 w-8 h-8 rounded-full bg-primary/85 text-primary-foreground backdrop-blur-md flex items-center justify-center hover:bg-primary transition-colors"
-        >
-          <Sparkles className="w-4 h-4" />
-        </button>
-
         {/* Arrows */}
         {images.length > 1 && (
           <>
@@ -293,73 +282,85 @@ export const PropertyListingCard = ({
 
       {/* ===== Details ===== */}
       <div className="flex flex-col gap-4 sm:gap-[18px] p-5 sm:px-6 sm:pt-[22px] sm:pb-6">
-        {/* Badges */}
-        <div className="flex flex-wrap gap-2">
-          {/* Signed-in renters with preferences see how well it matches them;
-              everyone else sees the property's own analysed style. Either way
-              the badge opens the full vibe breakdown. */}
-          {(ratingLabel || vibeStyles.length > 0) && (
-            <VibeMatchPopover
-              vibeScore={vibeScore}
-              vibeMatch={vibeMatch ?? analysedVibe}
-              note={vibeScore ? undefined : 'Sign in and set your preferences to see how well this place matches you.'}
-            >
-              <button
-                type="button"
-                aria-label="View match scoring details"
-                className="flex items-center gap-[7px] rounded-full bg-secondary text-secondary-foreground px-3 py-1.5 font-mono text-[10.5px] tracking-[0.12em] uppercase hover:bg-secondary/70 transition-colors"
+        {/* Badges, with ask held to the right - off the photo, where the
+            shelf cards keep it too. */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 min-h-8">
+            {/* Signed-in renters with preferences see how well it matches them;
+                everyone else sees the property's own analysed style. Either way
+                the badge opens the full vibe breakdown. */}
+            {(ratingLabel || vibeStyles.length > 0) && (
+              <VibeMatchPopover
+                vibeScore={vibeScore}
+                vibeMatch={vibeMatch ?? analysedVibe}
+                note={vibeScore ? undefined : 'Sign in and set your preferences to see how well this place matches you.'}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    ratingLabel ? RATING_DOT[ratingLabel] || 'bg-muted-foreground/50' : 'bg-primary'
-                  }`}
+                <button
+                  type="button"
+                  aria-label="View match scoring details"
+                  className="flex items-center gap-[7px] rounded-full bg-secondary text-secondary-foreground px-3 py-1.5 font-mono text-[10.5px] tracking-[0.12em] uppercase text-left hover:bg-secondary/70 transition-colors"
+                >
+                  <span
+                    className={`w-1.5 h-1.5 flex-shrink-0 rounded-full ${
+                      ratingLabel ? RATING_DOT[ratingLabel] || 'bg-muted-foreground/50' : 'bg-primary'
+                    }`}
+                  />
+                  {ratingLabel ? `${ratingLabel} match` : vibeStyles.join(' · ')}
+                </button>
+              </VibeMatchPopover>
+            )}
+            {/* Same chip the shelf cards carry, opening the same scan, so a
+                listing reads and behaves the same on the page as it did in the
+                list it was found in. This page only ever shows Hausto listings,
+                so the scan is always read from the internal ledger. */}
+            <Popover open={scanOpen} onOpenChange={setScanOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Open the Deep scan for this listing"
+                  className="flex items-center gap-[5px] rounded-full bg-primary/10 text-primary px-3 py-1.5 text-[11.5px] whitespace-nowrap transition-colors hover:bg-primary/20"
+                >
+                  <Search className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+                  Deep scan
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-[calc(100vw-2rem)] max-w-sm p-4"
+                collisionPadding={12}
+              >
+                <DeepVibeAnalysis
+                  bare
+                  ctaOnly
+                  propertyId={apartment.id}
+                  propertyType={propertyType}
+                  title={displayTitle}
+                  onRequestPass={() => {
+                    setScanOpen(false);
+                    requestPass();
+                  }}
+                  onScan={() => {
+                    setScanOpen(false);
+                    openDeepScan({
+                      propertyId: apartment.id,
+                      title: displayTitle,
+                      propertyType,
+                    });
+                  }}
                 />
-                {ratingLabel ? `${ratingLabel} match` : vibeStyles.join(' · ')}
-              </button>
-            </VibeMatchPopover>
-          )}
-          {/* Same chip the shelf cards carry, opening the same scan, so a
-              listing reads and behaves the same on the page as it did in the
-              list it was found in. This page only ever shows Hausto listings,
-              so the scan is always read from the internal ledger. */}
-          <Popover open={scanOpen} onOpenChange={setScanOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label="Open the Deep scan for this listing"
-                className="flex items-center gap-[5px] rounded-full bg-primary/10 text-primary px-3 py-1.5 text-[11.5px] whitespace-nowrap transition-colors hover:bg-primary/20"
-              >
-                <Search className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
-                Deep scan
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="w-[calc(100vw-2rem)] max-w-sm p-4"
-              collisionPadding={12}
-            >
-              <DeepVibeAnalysis
-                bare
-                ctaOnly
-                propertyId={apartment.id}
-                propertyType={propertyType}
-                title={displayTitle}
-                onRequestPass={() => {
-                  setScanOpen(false);
-                  requestPass();
-                }}
-                onScan={() => {
-                  setScanOpen(false);
-                  openDeepScan({
-                    propertyId: apartment.id,
-                    title: displayTitle,
-                    propertyType,
-                  });
-                }}
-              />
-            </PopoverContent>
-          </Popover>
+              </PopoverContent>
+            </Popover>
           </div>
+          <Button
+            size="icon"
+            aria-label="Ask Hausto Agent about this property"
+            title="Ask the Hausto Assistant about this property"
+            className="w-8 h-8 flex-shrink-0 rounded-full"
+            onClick={askAssistant}
+          >
+            <Sparkles className="w-4 h-4" />
+          </Button>
+        </div>
 
         {/* Title + location (left) · price + size (right), generously spaced so
             a long title never crowds the price */}

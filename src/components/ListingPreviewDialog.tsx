@@ -108,7 +108,7 @@ export const ListingPreviewDialog = ({
       <HubPanelScrim open={embedded && open} onDismiss={() => onOpenChange(false)} />
 
       <Dialog open={open} modal={!embedded} onOpenChange={onOpenChange}>
-        {/* Close lives inline with share/like via the card's onClose - hide the
+        {/* Close lives inline with share via the card's onClose - hide the
             default dialog X. Sized as the listing page sizes its card - 760px,
             and below that the page's 16px gutter either side - so a listing
             opened here is the card its page shows, at every width. Bound to
