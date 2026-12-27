@@ -3,6 +3,12 @@
 //
 // Pausing stops the outbox only. The device keeps forwarding agents' replies,
 // because pausing what we say is no reason to lose what they said.
+//
+// Shown only while the bridge is the realtor channel, or while messages still
+// wait for the device. The bridge was retired on 2026-12-27 (REALTOR_CHANNEL
+// back to manual) and an "offline" card for a device nobody runs is noise. If
+// the secret still says bridge, the card stays: approving then queues messages
+// for a device that is not there, and this card is the only thing saying so.
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, invokeFailure } from './supabase';
@@ -28,18 +34,24 @@ const ONLINE_WITHIN_MS = 5 * 60_000;
 export function BridgeStatus() {
   const [status, setStatus] = useState<Status | null>(null);
   const [queued, setQueued] = useState(0);
+  const [channel, setChannel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [{ data: s }, { count }] = await Promise.all([
+    const [{ data: s }, { count }, { data: controls }] = await Promise.all([
       supabase.from('zalo_bridge_status').select('last_seen_at, device, version, sent_today, last_error, paused')
         .eq('id', 'singleton').maybeSingle(),
       supabase.from('realtor_messages').select('id', { count: 'exact', head: true })
         .eq('direction', 'OUT').eq('status', 'QUEUED'),
+      // The functions record which channel is live (plan-run.ts); the console
+      // cannot read the secret itself. RequestDetail and Availability read it
+      // the same way for their send button.
+      supabase.from('ai_operator_controls').select('last_state').eq('id', 'singleton').maybeSingle(),
     ]);
     setStatus((s as Status) ?? null);
     setQueued(count ?? 0);
+    setChannel((controls?.last_state as { realtorChannel?: string } | null)?.realtorChannel ?? 'manual');
   }, []);
 
   useEffect(() => {
@@ -58,7 +70,8 @@ export function BridgeStatus() {
     void load();
   };
 
-  if (!status) return null;
+  if (!status || channel === null) return null;
+  if (channel !== 'bridge' && queued === 0) return null;
   const online = !!status.last_seen_at && Date.now() - Date.parse(status.last_seen_at) < ONLINE_WITHIN_MS;
 
   return (

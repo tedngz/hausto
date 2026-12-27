@@ -25,9 +25,18 @@ renter's contact details from us. Everything we handle crosses through us. A
 renter who would rather call an agent can, where the ad lists a number
 (invariant 4) - what we sell is not having to.
 
-All of it is live: WhatsApp on the Cloud API since 2026-09-18, the ops console
-at hausto-ops.vercel.app, and the Zalo bridge since 2026-09-27. PLAN-v3 opens
-with where each milestone stands.
+All of it is live: WhatsApp on the Cloud API since 2026-09-18 and the ops
+console at hausto-ops.vercel.app. PLAN-v3 opens with where each milestone
+stands.
+
+**The Zalo bridge is retired (owner's decision, 2026-12-27).** Three viewing
+requests ever, the last on 2026-10-08, did not justify a device that risks the
+business's Zalo account. The operator gets the intake email
+(`_shared/viewing/ops-alert.ts`), messages agents from their own phone and
+presses "Mark sent" (`REALTOR_CHANNEL` unset or `manual`), records the outcomes
+in the console, and Hausto sends the renter the itinerary over WhatsApp as
+before. The code (`bridge/`, `zalo-bridge`, `BridgeChannel`) stays dormant and
+can be switched back on with the secret and a deploy; see `bridge/README.md`.
 
 ### Build on what exists, do not rebuild
 
@@ -384,7 +393,7 @@ deploy bundles them, which is after merge.
   merge to `main` when `ops/` or `supabase/functions/_shared/` changes - the
   console imports the reducer from there. It needs a `VERCEL_TOKEN` repository
   secret and skips with a notice without one. See `ops/README.md`.
-- **The Zalo bridge** is not deployed by CI at all. It runs on a VPS and is
+- **The Zalo bridge** (retired 2026-12-27, dormant) is not deployed by CI at all. It ran on a VPS and is
   updated by hand with `bash bridge/deploy/deploy.sh`, which replaces the code
   and keeps the Zalo login and the send journal. See `bridge/README.md`. The
   edge-function half of it (`zalo-bridge`) deploys like any other function.
