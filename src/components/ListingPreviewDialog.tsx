@@ -127,7 +127,14 @@ export const ListingPreviewDialog = ({
           // about to ask about. The card carries its own close button, and
           // Escape still works.
           onInteractOutside={embedded ? (e) => e.preventDefault() : undefined}
-          className={`w-[calc(100%-2rem)] max-w-[760px] max-h-[92dvh] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-0 gap-0 bg-transparent border-0 shadow-none [&>button]:hidden ${
+          // Radix focuses the first button on open, which drew a focus ring round
+          // share, on the photo. The panel takes the focus instead: Tab still
+          // goes to share first, and shows the ring then.
+          onOpenAutoFocus={e => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+          }}
+          className={`outline-none w-[calc(100%-2rem)] max-w-[760px] max-h-[92dvh] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-0 gap-0 bg-transparent border-0 shadow-none [&>button]:hidden ${
             embedded ? `${HUB_PANEL_POSITION} xl:max-w-[min(760px,calc(100vw-var(--hub-rail)-6rem))]` : ''
           }`}
         >
