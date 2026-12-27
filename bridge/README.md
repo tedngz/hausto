@@ -1,5 +1,13 @@
 # Zalo bridge
 
+> **Retired on 2026-12-27 (owner's decision).** Demand - three viewing
+> requests ever - did not justify the risk to the business's Zalo account.
+> The device last checked in on 2026-11-13 and its VPS is switched off.
+> Agents are messaged by hand: `REALTOR_CHANNEL` unset or `manual`, and the
+> console's "Mark sent". The code is kept, dormant. To bring it back: set
+> `REALTOR_CHANNEL=bridge`, deploy 0.3.1 or later to a server, and log in
+> again with `login.sh` (the old Zalo web session was signed out).
+
 A small daemon for an always-on machine - a mini PC, a spare phone, or a small VPS -
 running Node, that keeps the business's Zalo account connected to Hausto. It
 does two things:

@@ -13,6 +13,11 @@ intake, then the ops console - survives. The sequencing does not.
 
 ## Where it stands, 2026-09-28
 
+> **2026-12-27: the Zalo bridge is retired.** Three viewing requests ever, the
+> last on 2026-10-08. Agents are messaged by hand from the console ("Mark
+> sent"); S7.2's outreach and the AI operator's agent messages wait on it
+> coming back, which is a secret and a deploy (`bridge/README.md`).
+
 Read from production and the repo, not remembered. The rest of this document is
 the plan as written on 2026-09-10, with status notes added per milestone.
 
