@@ -82,7 +82,7 @@ interface EditorialPropertyCardProps {
   quoteFallback?: string;
   onCardClick?: () => void;
   /** When set (card shown in an overlay), renders a close button inline with
-   *  share/like at the same size and style, instead of a floating dialog X. */
+   *  share at the same size and style, instead of a floating dialog X. */
   onClose?: () => void;
   liked?: boolean;
   onLike?: () => void;
@@ -104,7 +104,7 @@ interface EditorialPropertyCardProps {
    *  the page's type sizes. For a surface showing one listing on its own, where
    *  the renter is reading one place rather than scanning a shelf of them. */
   detail?: boolean;
-  /** Extra actions rendered in the top-right cluster, before the share/like buttons (e.g. a delete button) */
+  /** Extra actions rendered in the top-right cluster, before the share button (e.g. a delete button) */
   topRightActions?: ReactNode;
   /** Rendered inside the card, under the CTAs, behind a rule. For anything that
    *  belongs to this listing but is not part of the listing - the booking offer
@@ -493,7 +493,8 @@ export const EditorialPropertyCard = ({
           </div>
         )}
 
-        {/* Share / like / close cluster */}
+        {/* Only share and close sit on the photo; like and ask are in the badge
+            row below, so the buttons cover as little of the place as they can. */}
         <div className={`absolute flex items-center gap-2 ${compact ? 'top-6 right-3.5' : 'top-8 right-5'}`}>
             {topRightActions}
             <Button
@@ -505,20 +506,6 @@ export const EditorialPropertyCard = ({
             >
               <Share2 className="w-4 h-4" />
             </Button>
-            {onLike && (
-              <Button
-                size="icon"
-                variant="secondary"
-                aria-label={liked ? 'Unlike property' : 'Like property'}
-                className={`w-8 h-8 rounded-full border-0 backdrop-blur-md transition-all ${liked ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-white/20 text-white hover:bg-white/40'}`}
-                onClick={e => {
-                  e.stopPropagation();
-                  onLike();
-                }}
-              >
-                <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
-              </Button>
-            )}
             {onClose && (
               <Button
                 size="icon"
@@ -533,19 +520,6 @@ export const EditorialPropertyCard = ({
                 <X className="w-4 h-4" />
               </Button>
             )}
-            <Button
-              size="icon"
-              variant="secondary"
-              aria-label="Ask Hausto Agent about this property"
-              title="Ask the Hausto Assistant about this property"
-              className="w-8 h-8 rounded-full border-0 backdrop-blur-md transition-all bg-primary/85 text-primary-foreground hover:bg-primary"
-              onClick={e => {
-                e.stopPropagation();
-                askAssistant();
-              }}
-            >
-              <Sparkles className="w-4 h-4" />
-            </Button>
           </div>
 
         {/* Slideshow arrows */}
@@ -585,79 +559,112 @@ export const EditorialPropertyCard = ({
           compact ? 'gap-2.5 p-4' : detail ? 'gap-4 sm:gap-[18px] p-5 sm:px-6 sm:pt-[22px] sm:pb-6' : 'gap-3.5 p-5'
         }`}
       >
-        {/* Badges */}
-        <div className="flex flex-wrap gap-2">
-          {/* Renters with preferences see how well it matches them; everyone
-              else sees the property's own analysed style. Either way the
-              badge opens the full vibe breakdown. */}
-          {(ratingLabel || vibeStyles.length > 0) && (
-            <VibeMatchPopover
-              vibeScore={vibeScore}
-              vibeMatch={vibeMatch ?? analysedVibe}
-              vibeDetailsText={vibeDetailsText}
-              scoreContext={scoreContext}
-              note={vibeScore ? undefined : 'Sign in and set your preferences to see how well this place matches you.'}
-            >
-              <button
-                type="button"
-                aria-label="View match scoring details"
-                className={`flex items-center gap-[7px] rounded-full bg-secondary text-secondary-foreground font-mono tracking-[0.12em] uppercase hover:bg-secondary/70 transition-colors ${compact ? 'px-2.5 py-1 text-[9.5px]' : 'px-3 py-1.5 text-[10.5px]'}`}
+        {/* Badges, with like and ask held to the right. The badges wrap among
+            themselves, so a long style never pushes the buttons to a new line. */}
+        <div className="flex items-start justify-between gap-2">
+          <div className={`flex flex-wrap items-center min-w-0 ${compact ? 'gap-1.5 min-h-7' : 'gap-2 min-h-8'}`}>
+            {/* Renters with preferences see how well it matches them; everyone
+                else sees the property's own analysed style. Either way the
+                badge opens the full vibe breakdown. */}
+            {(ratingLabel || vibeStyles.length > 0) && (
+              <VibeMatchPopover
+                vibeScore={vibeScore}
+                vibeMatch={vibeMatch ?? analysedVibe}
+                vibeDetailsText={vibeDetailsText}
+                scoreContext={scoreContext}
+                note={vibeScore ? undefined : 'Sign in and set your preferences to see how well this place matches you.'}
+              >
+                <button
+                  type="button"
+                  aria-label="View match scoring details"
+                  className={`flex items-center gap-[7px] rounded-full bg-secondary text-secondary-foreground font-mono tracking-[0.12em] uppercase text-left hover:bg-secondary/70 transition-colors ${compact ? 'px-2 py-1 text-[9.5px]' : 'px-3 py-1.5 text-[10.5px]'}`}
+                  onClick={e => e.stopPropagation()}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                      ratingLabel ? RATING_DOT[ratingLabel] || 'bg-muted-foreground/50' : 'bg-primary'
+                    }`}
+                  />
+                  <span className="line-clamp-1">{ratingLabel ? `${ratingLabel} match` : vibeStyles.join(' · ')}</span>
+                </button>
+              </VibeMatchPopover>
+            )}
+            {/* Opens the scan itself. It sits beside the match chip because both
+                answer "is this place for me" - the score from the outside, the
+                scan from the photos. Renters without a pass get the same panel and
+                meet the paywall at its button, so what they are being asked to pay
+                for is legible before they are asked. */}
+            <Popover open={scanOpen} onOpenChange={setScanOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Open the Deep scan for this listing"
+                  className={`flex items-center gap-[5px] rounded-full bg-primary/10 text-primary whitespace-nowrap transition-colors hover:bg-primary/20 ${compact ? 'px-2 py-1 text-[10.5px]' : 'px-3 py-1.5 text-[11.5px]'}`}
+                  onClick={e => e.stopPropagation()}
+                >
+                  {/* A compact card has no room for the icon: with it, "Strong
+                      match" and this chip no longer fit beside the buttons. */}
+                  {!compact && <Search className="h-3 w-3 flex-shrink-0" aria-hidden="true" />}
+                  Deep scan
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-[calc(100vw-2rem)] max-w-sm p-4"
+                collisionPadding={12}
                 onClick={e => e.stopPropagation()}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                    ratingLabel ? RATING_DOT[ratingLabel] || 'bg-muted-foreground/50' : 'bg-primary'
-                  }`}
+                <DeepVibeAnalysis
+                  bare
+                  ctaOnly
+                  propertyId={apartment.id}
+                  propertyType={propertyType}
+                  title={apartment.title}
+                  onRequestPass={() => {
+                    setScanOpen(false);
+                    requestPass();
+                  }}
+                  onScan={() => {
+                    setScanOpen(false);
+                    openDeepScan({
+                      propertyId: apartment.id,
+                      title: apartment.title,
+                      propertyType: propertyType,
+                    });
+                  }}
                 />
-                <span className="line-clamp-1">{ratingLabel ? `${ratingLabel} match` : vibeStyles.join(' · ')}</span>
-              </button>
-            </VibeMatchPopover>
-          )}
-          {/* Opens the scan itself. It sits beside the match chip because both
-              answer "is this place for me" - the score from the outside, the
-              scan from the photos. Renters without a pass get the same panel and
-              meet the paywall at its button, so what they are being asked to pay
-              for is legible before they are asked. */}
-          <Popover open={scanOpen} onOpenChange={setScanOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label="Open the Deep scan for this listing"
-                className={`flex items-center gap-[5px] rounded-full bg-primary/10 text-primary whitespace-nowrap transition-colors hover:bg-primary/20 ${compact ? 'px-2.5 py-1 text-[10.5px]' : 'px-3 py-1.5 text-[11.5px]'}`}
-                onClick={e => e.stopPropagation()}
-              >
-                <Search className={`flex-shrink-0 ${compact ? 'h-2.5 w-2.5' : 'h-3 w-3'}`} aria-hidden="true" />
-                Deep scan
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="w-[calc(100vw-2rem)] max-w-sm p-4"
-              collisionPadding={12}
-              onClick={e => e.stopPropagation()}
-            >
-              <DeepVibeAnalysis
-                bare
-                ctaOnly
-                propertyId={apartment.id}
-                propertyType={propertyType}
-                title={apartment.title}
-                onRequestPass={() => {
-                  setScanOpen(false);
-                  requestPass();
-                }}
-                onScan={() => {
-                  setScanOpen(false);
-                  openDeepScan({
-                    propertyId: apartment.id,
-                    title: apartment.title,
-                    propertyType: propertyType,
-                  });
-                }}
-              />
-            </PopoverContent>
-          </Popover>
+              </PopoverContent>
+            </Popover>
           </div>
+          <div className={`flex flex-shrink-0 items-center ${compact ? 'gap-1.5' : 'gap-2'}`}>
+            {onLike && (
+              <Button
+                size="icon"
+                variant="secondary"
+                aria-label={liked ? 'Unlike property' : 'Like property'}
+                className={`rounded-full transition-colors ${compact ? 'w-7 h-7' : 'w-8 h-8'} ${liked ? 'bg-primary text-primary-foreground hover:bg-primary/90' : ''}`}
+                onClick={e => {
+                  e.stopPropagation();
+                  onLike();
+                }}
+              >
+                <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
+              </Button>
+            )}
+            <Button
+              size="icon"
+              aria-label="Ask Hausto Agent about this property"
+              title="Ask the Hausto Assistant about this property"
+              className={`rounded-full ${compact ? 'w-7 h-7' : 'w-8 h-8'}`}
+              onClick={e => {
+                e.stopPropagation();
+                askAssistant();
+              }}
+            >
+              <Sparkles className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
 
         {detail ? (
           <>

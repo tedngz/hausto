@@ -61,8 +61,15 @@ export const ListingCardDialog = ({ propertyId, open, onOpenChange }: ListingCar
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* Close lives inline with share/like via the card's onClose - hide the default dialog X */}
-      <DialogContent className="max-w-md p-0 gap-0 bg-transparent border-0 shadow-none [&>button]:hidden">
+      {/* Close lives inline with share via the card's onClose - hide the default dialog X */}
+      <DialogContent
+        // Focus the panel, not share - see ListingPreviewDialog.
+        onOpenAutoFocus={e => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+        }}
+        className="outline-none max-w-md p-0 gap-0 bg-transparent border-0 shadow-none [&>button]:hidden"
+      >
         <DialogTitle className="sr-only">{found?.apartment.title || 'Listing'}</DialogTitle>
         {isLoading ? (
           <div className="flex justify-center py-16">
